@@ -32,7 +32,6 @@
             // This Lampa build's visible Request.get() calls an undefined `clear()`.
             // silent() uses the same JSON request path without that faulty clear call.
             request.silent(url, function (data) {
-            request.silent(url, function (data) {
                 if (!alive) return;
                 self.activity.loader(false);
 
