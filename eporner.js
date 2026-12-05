@@ -5,13 +5,17 @@
 (function () {
     'use strict';
 
-    if (window.ePornerLampaPluginLoaded) return;
-    window.ePornerLampaPluginLoaded = true;
+    if (window.ePornerLampaPluginLoaded === 'v3') return;
+    window.ePornerLampaPluginLoaded = 'v3';
 
     var COMPONENT = 'eporner_catalog';
     var API = 'https://www.eporner.com/api/v2/video/search/';
     var PAGE_SIZE = 24;
     var componentRegistered = false;
+
+    function log(message, error) {
+        if (window.console && console.log) console.log('[ePorner] ' + message, error || '');
+    }
 
     function Catalog(object) {
         var self = this;
@@ -79,7 +83,6 @@
     }
 
     function registerComponent() {
-        if (window.Lampa && Lampa.Component && Lampa.Activity && !Lampa.Component.get(COMPONENT)) {
         if (componentRegistered) return true;
         if (!window.Lampa || !Lampa.Component || typeof Lampa.Component.add !== 'function') return false;
 
@@ -90,15 +93,13 @@
             return true;
         }
         catch (error) {
-            if (window.console && console.log) console.log('[ePorner] component registration failed', error);
+            log('Не удалось зарегистрировать экран каталога', error);
             return false;
         }
     }
 
     function addMenuButton() {
         if (!window.Lampa || !Lampa.Activity || !window.$) return false;
-        if (!window.Lampa || !Lampa.Activity || !window.$ || !registerComponent()) return false;
-
         var menu = $('.menu .menu__list').eq(0);
         if (!menu.length) return false;
         if (menu.find('.eporner-menu-item').length) return true;
@@ -109,44 +110,53 @@
             '<div class="menu__text">ePorner</div></li>');
 
         item.on('hover:enter', function () {
-            registerComponent();
             if (!registerComponent()) {
                 Lampa.Noty.show('Не удалось открыть каталог ePorner');
                 return;
             }
-            Lampa.Activity.push({
-                url: '',
-                title: 'ePorner',
-                component: COMPONENT,
-                page: 1
-            });
+            try {
+                Lampa.Activity.push({
+                    url: '',
+                    title: 'ePorner',
+                    component: COMPONENT,
+                    page: 1
+                });
+            }
+            catch (error) {
+                log('Ошибка открытия каталога', error);
+                Lampa.Noty.show('Ошибка открытия каталога ePorner');
+            }
         });
         menu.append(item);
+        log('Кнопка добавлена в левое меню');
         return true;
     }
 
     function start() {
-        registerComponent();
-        if (addMenuButton()) return;
-
-        // The sidebar can be created after the plugin's ready event on some builds.
+        log('Скрипт загружен; ожидаю меню Lampa');
         var attempts = 0;
         var timer = window.setInterval(function () {
             attempts++;
-            registerComponent();
-            if (addMenuButton() || attempts >= 120) window.clearInterval(timer);
+            try {
+                if (window.Lampa && Lampa.Component && Lampa.Activity && window.$) {
+                    registerComponent();
+                    if (addMenuButton()) {
+                        window.clearInterval(timer);
+                        return;
+                    }
+                }
+            }
+            catch (error) {
+                log('Ошибка при добавлении кнопки', error);
+            }
+
+            if (attempts >= 120) {
+                window.clearInterval(timer);
+                log('Не нашёл список меню Lampa за 60 секунд');
+            }
         }, 500);
     }
 
-    function waitForLampa() {
-        if (window.Lampa && Lampa.Listener && Lampa.Component) {
-            if (window.appready) start();
-            else Lampa.Listener.follow('app', function (event) {
-                if (event.type === 'ready') start();
-            });
-        }
-        else window.setTimeout(waitForLampa, 500);
-    }
-
-    waitForLampa();
+    try { start(); }
+    catch (error) { log('Не удалось запустить плагин', error); }
 })();
