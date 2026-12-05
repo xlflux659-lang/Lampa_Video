@@ -139,7 +139,7 @@
             attempts++;
             try {
                 if (window.Lampa && Lampa.Component && Lampa.Activity && window.$) {
-                    registerComponent();
+                    // Keep startup minimal: register the catalog only after the user opens it.
                     if (addMenuButton()) {
                         window.clearInterval(timer);
                         return;
