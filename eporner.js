@@ -8,8 +8,9 @@
 
     if (window.ePornerLampaPluginLoaded === 'v3') return;
     window.ePornerLampaPluginLoaded = 'v3';
-    if (window.ePornerLampaPluginLoaded === 'v7') return;
-    window.ePornerLampaPluginLoaded = 'v7';
+    // Do not return early on a repeat load: Lampa can rebuild its menu while
+    // keeping the same WebView. addMenuButton() below prevents duplicates.
+    window.ePornerLampaPluginLoaded = 'v8';
 
     var COMPONENT = 'eporner_catalog';
     var API = 'https://www.eporner.com/api/v2/video/search/';
@@ -92,6 +93,11 @@
             var id = videoId(video, pageUrl);
             if (!pageUrl || !id) {
                 Lampa.Noty.show('Не удалось определить страницу видео ePorner');
+                return;
+            }
+
+            if (typeof request.native !== 'function') {
+                Lampa.Noty.show('В этой версии Lampa нет запроса для чтения страницы ePorner');
                 return;
             }
 
@@ -184,8 +190,9 @@
                             width: '100%', height: '100%', 'object-fit': 'cover', display: 'block'
                         }).appendTo(poster);
                     }
-                    if (video.duration) {
-                        poster.append($('<div style="position:absolute;right:.35em;bottom:.35em;background:rgba(0,0,0,.75);padding:.15em .35em;border-radius:.2em;font-size:.8em"></div>').text(video.duration));
+                    var duration = video.length_min || video.duration;
+                    if (duration) {
+                        poster.append($('<div style="position:absolute;right:.35em;bottom:.35em;background:rgba(0,0,0,.75);padding:.15em .35em;border-radius:.2em;font-size:.8em"></div>').text(duration));
                     }
                     card.append(poster);
                     card.append($('<div style="padding:.55em .65em .7em;height:4.5em;overflow:hidden"></div>')
@@ -196,7 +203,14 @@
                         if (/^https:\/\//i.test(link) && window.open) window.open(link, '_blank');
                         else Lampa.Noty.show('Ссылка на страницу недоступна');
                     card.on('hover:enter', function () {
-                        playVideo(video);
+                        try {
+                            playVideo(video);
+                        }
+                        catch (error) {
+                            stopLoading();
+                            log('Ошибка попытки воспроизведения', error);
+                            Lampa.Noty.show('Не удалось получить прямой видеопоток ePorner');
+                        }
                     });
                     scroll.append(title);
                     grid.append(card);
@@ -215,6 +229,7 @@
         this.destroy = function () {
             alive = false;
             request.clear();
+            if (typeof request.clear === 'function') request.clear();
             scroll.destroy();
         };
     }
