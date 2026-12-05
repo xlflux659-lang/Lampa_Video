@@ -11,6 +11,7 @@
     var COMPONENT = 'eporner_catalog';
     var API = 'https://www.eporner.com/api/v2/video/search/';
     var PAGE_SIZE = 24;
+    var componentRegistered = false;
 
     function Catalog(object) {
         var self = this;
@@ -79,12 +80,24 @@
 
     function registerComponent() {
         if (window.Lampa && Lampa.Component && Lampa.Activity && !Lampa.Component.get(COMPONENT)) {
+        if (componentRegistered) return true;
+        if (!window.Lampa || !Lampa.Component || typeof Lampa.Component.add !== 'function') return false;
+
+        try {
+            // Avoid Component.get(): it is absent in some Lampa builds.
             Lampa.Component.add(COMPONENT, Catalog);
+            componentRegistered = true;
+            return true;
+        }
+        catch (error) {
+            if (window.console && console.log) console.log('[ePorner] component registration failed', error);
+            return false;
         }
     }
 
     function addMenuButton() {
         if (!window.Lampa || !Lampa.Activity || !window.$) return false;
+        if (!window.Lampa || !Lampa.Activity || !window.$ || !registerComponent()) return false;
 
         var menu = $('.menu .menu__list').eq(0);
         if (!menu.length) return false;
@@ -97,6 +110,10 @@
 
         item.on('hover:enter', function () {
             registerComponent();
+            if (!registerComponent()) {
+                Lampa.Noty.show('Не удалось открыть каталог ePorner');
+                return;
+            }
             Lampa.Activity.push({
                 url: '',
                 title: 'ePorner',
