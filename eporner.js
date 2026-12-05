@@ -29,7 +29,10 @@
             var url = API + '?query=all&per_page=' + PAGE_SIZE + '&page=' + page +
                 '&thumbsize=medium&order=latest&gay=0&lq=1&format=json';
 
+            // This Lampa build's visible Request.get() calls an undefined `clear()`.
+            // silent() uses the same JSON request path without that faulty clear call.
             request.get(url, function (data) {
+            request.silent(url, function (data) {
                 if (!alive) return;
                 self.activity.loader(false);
 
