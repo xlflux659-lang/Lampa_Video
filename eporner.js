@@ -10,7 +10,7 @@
     window.ePornerLampaPluginLoaded = 'v3';
     // Do not return early on a repeat load: Lampa can rebuild its menu while
     // keeping the same WebView. addMenuButton() below prevents duplicates.
-    window.ePornerLampaPluginLoaded = 'v8';
+    window.ePornerLampaPluginLoaded = 'v9';
 
     var COMPONENT = 'eporner_catalog';
     var API = 'https://www.eporner.com/api/v2/video/search/';
