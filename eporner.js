@@ -77,15 +77,26 @@
         };
     }
 
-    function init() {
-        if (!window.Lampa || !Lampa.Component || !Lampa.Activity) return;
-        if (!Lampa.Component.get(COMPONENT)) Lampa.Component.add(COMPONENT, Catalog);
+    function registerComponent() {
+        if (window.Lampa && Lampa.Component && Lampa.Activity && !Lampa.Component.get(COMPONENT)) {
+            Lampa.Component.add(COMPONENT, Catalog);
+        }
+    }
+
+    function addMenuButton() {
+        if (!window.Lampa || !Lampa.Activity || !window.$) return false;
 
         var menu = $('.menu .menu__list').eq(0);
-        if (!menu.length || menu.find('.eporner-menu-item').length) return;
+        if (!menu.length) return false;
+        if (menu.find('.eporner-menu-item').length) return true;
 
-        var item = $('<li class="menu__item selector eporner-menu-item"><div class="menu__text">ePorner</div></li>');
+        var item = $('<li class="menu__item selector eporner-menu-item">' +
+            '<div class="menu__ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">' +
+            '<path d="M4 4h16v12H4zM2 18h20v2H2z"/></svg></div>' +
+            '<div class="menu__text">ePorner</div></li>');
+
         item.on('hover:enter', function () {
+            registerComponent();
             Lampa.Activity.push({
                 url: '',
                 title: 'ePorner',
@@ -94,12 +105,31 @@
             });
         });
         menu.append(item);
+        return true;
     }
 
-    if (window.appready) init();
-    else if (window.Lampa && Lampa.Listener) {
-        Lampa.Listener.follow('app', function (event) {
-            if (event.type === 'ready') init();
-        });
+    function start() {
+        registerComponent();
+        if (addMenuButton()) return;
+
+        // The sidebar can be created after the plugin's ready event on some builds.
+        var attempts = 0;
+        var timer = window.setInterval(function () {
+            attempts++;
+            registerComponent();
+            if (addMenuButton() || attempts >= 120) window.clearInterval(timer);
+        }, 500);
     }
+
+    function waitForLampa() {
+        if (window.Lampa && Lampa.Listener && Lampa.Component) {
+            if (window.appready) start();
+            else Lampa.Listener.follow('app', function (event) {
+                if (event.type === 'ready') start();
+            });
+        }
+        else window.setTimeout(waitForLampa, 500);
+    }
+
+    waitForLampa();
 })();
